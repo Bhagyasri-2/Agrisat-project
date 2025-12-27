@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Agrisat - Crop Monitoring</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f2f2f2;
+            text-align: center;
+            padding: 20px;
+        }
+        h1 {
+            color: #2b9348;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #2b9348;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #1b4332;
+        }
+        .card {
+            background-color: white;
+            padding: 15px;
+            margin: 15px auto;
+            border-radius: 10px;
+            box-shadow: 0 0 10px #aaa;
+            max-width: 500px;
+        }
+        #map {
+            height: 500px;
+            width: 90%;
+            margin: 20px auto;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Agrisat Crop Monitoring</h1>
+    <button onclick="getLocation()">Get My Location & Recommendations</button>
+
+    <div id="info" style="display:none;">
+        <div class="card">
+            <h2>Crop Health</h2>
+            <p id="healthyPixels"></p>
+            <p id="stressedPixels"></p>
+        </div>
+        <div class="card">
+            <h2>Soil & Irrigation</h2>
+            <p id="soilMoisture"></p>
+            <p id="irrigation"></p>
+        </div>
+        <div class="card">
+            <h2>Rainfall & Flood Risk</h2>
+            <p id="rainfall"></p>
+            <p id="floodRisk"></p>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        let map;
+
+        function getLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(showPosition, showError);
+            } else {
+                alert("Geolocation is not supported by this browser.");
+            }
+        }
+
+        function showPosition(position) {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+
+            // Simulate fetching NDVI, soil moisture, rainfall
+            const ndviHealthy = Math.floor(Math.random() * 1000 + 500);
+            const ndviStressed = Math.floor(Math.random() * 500 + 100);
+            const soilMoisture = (Math.random() * 0.4).toFixed(2);
+            const rainfall = Math.floor(Math.random() * 150);
+            
+            let irrigation = "Not needed";
+            if (soilMoisture < 0.15 && rainfall < 5) irrigation = "Irrigation Recommended Today 🌱";
+
+            let floodRisk = "Low";
+            if (rainfall > 100 && soilMoisture > 0.35) floodRisk = "High ⚠️";
+            else if (rainfall > 50) floodRisk = "Medium ⚠️";
+
+            // Display info
+            document.getElementById("info").style.display = "block";
+            document.getElementById("healthyPixels").innerText = `Healthy Pixels: ${ndviHealthy}`;
+            document.getElementById("stressedPixels").innerText = `Stressed Pixels: ${ndviStressed}`;
+            document.getElementById("soilMoisture").innerText = `Average Soil Moisture: ${soilMoisture}`;
+            document.getElementById("irrigation").innerText = `Irrigation Recommendation: ${irrigation}`;
+            document.getElementById("rainfall").innerText = `Total Rainfall: ${rainfall} mm`;
+            document.getElementById("floodRisk").innerText = `Flood Risk: ${floodRisk}`;
+
+            // Initialize map
+            map = L.map('map').setView([lat, lon], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Add markers for demonstration
+            L.circle([lat, lon], {
+                color: ndviHealthy > ndviStressed ? 'green' : 'red',
+                fillColor: ndviHealthy > ndviStressed ? 'green' : 'red',
+                fillOpacity: 0.5,
+                radius: 500
+            }).addTo(map).bindPopup("NDVI Crop Health");
+
+            L.circle([lat + 0.01, lon + 0.01], {
+                color: soilMoisture > 0.15 ? 'blue' : 'orange',
+                fillColor: soilMoisture > 0.15 ? 'blue' : 'orange',
+                fillOpacity: 0.5,
+                radius: 500
+            }).addTo(map).bindPopup("Soil Moisture");
+
+            L.circle([lat - 0.01, lon - 0.01], {
+                color: rainfall > 50 ? 'purple' : 'yellow',
+                fillColor: rainfall > 50 ? 'purple' : 'yellow',
+                fillOpacity: 0.5,
+                radius: 500
+            }).addTo(map).bindPopup("Rainfall");
+        }
+
+        function showError(error) {
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    alert("User denied the request for Geolocation.");
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    alert("Location information is unavailable.");
+                    break;
+                case error.TIMEOUT:
+                    alert("The request to get user location timed out.");
+                    break;
+                case error.UNKNOWN_ERROR:
+                    alert("An unknown error occurred.");
+                    break;
+            }
+        }
+    </script>
+</body>
+</html>
